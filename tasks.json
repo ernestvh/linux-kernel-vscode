@@ -92,6 +92,10 @@
       "args": ["defconfig"],
     },
     {
+      "label": "Build devicetree",
+      "args": ["devicetree", "${input:dtb}"],
+    },
+    {
       "label": "Build kernel",
       "args": ["build"],
       // Map this task to the Ctrl+Shift+P -> "Run build task" command.
@@ -142,6 +146,14 @@
     {
       "label": "Build systemtap tracer",
       "args": ["systemtap-build"],
+    }
+  ],
+  "inputs": [
+    {
+      "id": "dtb",
+      "type": "promptString",
+      "description": "DTB target to build",
+      "default": "freescale/imx95-toradex-smarc-dev.dtb"
     }
   ]
 }
