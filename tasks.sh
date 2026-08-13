@@ -185,16 +185,45 @@ case "${COMMAND}" in
   "clean")
     eval ${MAKE} ARCH=${TARGET_ARCH} clean
     ;;
+  "make")
+    shift
+    CMD="${MAKE} ${SILENT_BUILD_FLAG} ARCH=${TARGET_ARCH} $@"
+    echo "${CMD}"
+    eval ${CMD}
+    ;;
+  "devicetree")
+    depend_on defconfig
+    shift
+    DTB_TARGET="$1"
+    if [[ -z "${DTB_TARGET}" ]]; then
+      if [[ -t 0 ]]; then
+        read -r -p "DTB target (for example freescale/imx95-toradex-smarc-dev.dtb): " DTB_TARGET
+      fi
+    fi
+    if [[ -z "${DTB_TARGET}" ]]; then
+      echo "Missing DTB target. Usage: $0 devicetree <path/to/file.dtb>"
+      exit 1
+    fi
+    CMD="${MAKE} ${SILENT_BUILD_FLAG} ARCH=${TARGET_ARCH} DTC_FLAGS='-@' ${DTB_TARGET}"
+    echo "${CMD}"
+    eval ${CMD}
+    ;;
   "build")
     depend_on defconfig
 
     # Enable reproducible builds for ccache
     export KBUILD_BUILD_TIMESTAMP=""
     # Generate not only the kernel but also the clangd config
-    CMD="${MAKE} ${SILENT_BUILD_FLAG} ARCH=${TARGET_ARCH} all compile_commands.json"
+    CMD="${MAKE} ${SILENT_BUILD_FLAG} ARCH=${TARGET_ARCH} Image.gz modules compile_commands.json"
     echo ${CMD}
     eval ${CMD} &
     spinner $!
+
+    # Keep compile_commands.json discoverable from the workspace root for clangd
+    # when using out-of-tree kernel builds (KBUILD_OUTPUT/O=...).
+    if [[ -n "${KBUILD_OUTPUT}" && -f "${KBUILD_OUTPUT}/compile_commands.json" ]]; then
+      ln -sfn "${KBUILD_OUTPUT}/compile_commands.json" "${WORKSPACE_DIR}/compile_commands.json"
+    fi
 
     # A gdb index may need to be re-generated. Don't clear the above make logs.
     CLEAR=0 $SCRIPT gdb-index
@@ -203,8 +232,8 @@ case "${COMMAND}" in
     ;;
   "gdb-index")
     # Hitting a breakpoint is *much* faster if we pre-build a gdb symbol index
-    if ! readelf -S vmlinux | grep -q ".gdb_index"; then
-      OBJCOPY=llvm-objcopy GDB=${TARGET_GDB} gdb-add-index vmlinux
+    if ! readelf -S ${KBUILD_OUTPUT}/vmlinux | grep -q ".gdb_index"; then
+      OBJCOPY=llvm-objcopy GDB=${TARGET_GDB} gdb-add-index ${KBUILD_OUTPUT}/vmlinux
     fi
     ;;
 # Rootfs management
