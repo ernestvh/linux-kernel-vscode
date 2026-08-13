@@ -3,17 +3,18 @@
 # task so you can use it to plug-in arbitrary extra logic that is specific to
 # your local needs and should not be part of the upstream tasks.sh. For example:
 
-# TODO Get all this from an .env file so that working from terminal or this in
-# in VS code is synced and uses the same root information
-
-TDX_KCONF_DIR=/home/ernest/tdx/linux/linux-toradex-kconfig
-KBUILD_OUTPUT=/home/ernest/tdx/linux/linux-toradex-builds/default
+# Keep this in sync with ../../export. Prefer a single stable build directory
+# and let ccache provide reuse across branch switches.
+TDX_ROOT_DIR=/home/ernest/tdx/linux
+TDX_KCONF_DIR=${TDX_ROOT_DIR}/linux-toradex-kconfig
+: ${KBUILD_OUTPUT:=${TDX_ROOT_DIR}/linux-toradex-builds/main}
+mkdir -p "${KBUILD_OUTPUT}"
 
 MAKE_VARS="KBUILD_OUTPUT=${KBUILD_OUTPUT} LLVM=1 LLVM_IAS=1 CC='ccache clang'"
 SILENT_BUILD_FLAG=""
 
 ## Cross-compile/debug/emulate for arm64
-TARGET_ARCH=arm64
+: ${TARGET_ARCH:=${ARCH:-arm64}}
 
 ## Change PATH to use a different QEMU binary
 # export PATH=$HOME/qemu/bin/:$PATH
