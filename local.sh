@@ -3,11 +3,11 @@
 # task so you can use it to plug-in arbitrary extra logic that is specific to
 # your local needs and should not be part of the upstream tasks.sh. For example:
 
-# Keep this in sync with ../../export. Prefer a single stable build directory
-# and let ccache provide reuse across branch switches.
-TDX_ROOT_DIR=/home/ernest/tdx/linux
-TDX_KCONF_DIR=${TDX_ROOT_DIR}/linux-toradex-kconfig
-: ${KBUILD_OUTPUT:=${TDX_ROOT_DIR}/linux-toradex-builds/main}
+# Workspace paths are shared with ../../export through ../../tdx-kernel.env
+# (managed by chezmoi). Prefer a single stable build directory and let ccache
+# provide reuse across branch switches.
+source "${SCRIPT_DIR}/../../tdx-kernel.env"
+: ${KBUILD_OUTPUT:=${TDX_DEFAULT_KBUILD_OUTPUT}}
 mkdir -p "${KBUILD_OUTPUT}"
 
 MAKE_VARS="KBUILD_OUTPUT=${KBUILD_OUTPUT} LLVM=1 LLVM_IAS=1 CC='ccache clang'"
